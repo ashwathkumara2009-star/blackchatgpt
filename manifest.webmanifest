@@ -1,0 +1,10 @@
+{
+"name":"BLACK CHAT GPT V2",
+"short_name":"BLACK GPT",
+"start_url":"./index.html",
+"scope":"./",
+"display":"standalone",
+"background_color":"#05070d",
+"theme_color":"#05070d",
+"description":"Local Tamil and English AI assistant"
+}

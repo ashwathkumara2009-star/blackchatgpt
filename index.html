@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070d"><link rel="manifest" href="manifest.webmanifest">
+<title>BLACK CHAT GPT V2</title>
+<style>
+:root{color-scheme:dark;--bg:#05070d;--panel:#101a29;--line:#20364d;--cyan:#20d9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#101e31,#05070d 55%);color:#eef7ff;font:16px system-ui,sans-serif;min-height:100vh}
+.app{max-width:760px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:14px;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:12px;padding:12px 4px 16px;border-bottom:1px solid var(--line)}
+.logo{width:43px;height:43px;border:1px solid #1a9db8;border-radius:14px;display:grid;place-items:center;color:var(--cyan);font-weight:900}
+h1{font-size:18px;letter-spacing:1.5px;margin:0}.sub,.small{font-size:12px;color:#9aabc0}
+.controls,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button,select{background:#101b2b;color:#eaf8ff;border:1px solid #263a52;border-radius:12px;padding:11px 13px;font:inherit}
+button.primary{background:linear-gradient(120deg,#087f9d,#1456a5);border-color:#1aa6c8;font-weight:700}button:disabled{opacity:.45}
+#status{padding:12px;border:1px solid #25465b;background:#0c1927;border-radius:12px;color:#b9d8e8;font-size:13px;line-height:1.45}
+#chat{flex:1;min-height:35vh;overflow:auto;padding:12px 2px 18px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:90%;padding:12px 14px;border-radius:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{align-self:flex-start;background:#101a29;border:1px solid #20364d;border-bottom-left-radius:5px}
+.user{align-self:flex-end;background:#073d54;border:1px solid #087c9a;border-bottom-right-radius:5px}
+.who{display:block;font-size:10px;letter-spacing:1px;color:var(--cyan);margin-bottom:5px}
+.composer{position:sticky;bottom:0;background:linear-gradient(transparent,#05070d 18%);padding:12px 0 calc(10px + env(safe-area-inset-bottom))}
+.entry{display:flex;gap:8px;align-items:stretch}
+textarea{flex:1;resize:none;min-height:50px;max-height:140px;background:#0c1522;color:white;border:1px solid #263a52;border-radius:14px;padding:13px;font:inherit;outline:none}
+.small{line-height:1.45;margin-top:8px}
+</style></head><body><div class="app">
+<header><div class="logo">B</div><div><h1>BLACK CHAT GPT</h1><div class="sub">LOCAL AI · தமிழ் + ENGLISH</div></div></header>
+<div class="controls"><button class="primary" id="load">Load local AI</button><select id="lang"><option value="both">தமிழ் + English</option><option value="ta">தமிழ்</option><option value="en">English</option></select><button id="clear">New chat</button></div>
+<div id="status">Model: Llama 3.2 1B Instruct. Tap “Load local AI” to initialize. First load downloads model files. Keep Chrome open and connected to Wi-Fi.</div>
+<main id="chat" aria-live="polite"><div class="msg bot"><span class="who">BLACK AI</span>வணக்கம்! Welcome to BLACK CHAT GPT V2. Tap “Load local AI” before asking a question.</div></main>
+<div class="composer"><div class="entry"><textarea id="prompt" rows="2" placeholder="Ask in Tamil or English..."></textarea><button class="primary" id="send" disabled>Send</button></div>
+<div class="actions"><button id="voice">🎙 Voice input</button><button id="speak">🔊 Read last reply</button></div>
+<div class="small">The model runs locally in your browser after download. No external AI account or API key is used. Tamil quality and speed depend on the model and phone.</div></div></div>
+<script type="module">
+import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
+const MODEL="Llama-3.2-1B-Instruct-q4f32_1-MLC";
+const statusBox=document.getElementById("status"),loadBtn=document.getElementById("load"),sendBtn=document.getElementById("send"),promptBox=document.getElementById("prompt"),chat=document.getElementById("chat");
+let engine=null,busy=false,lastReply="",history=[];
+function status(s){statusBox.textContent=s}
+function add(text,who){const d=document.createElement("div");d.className="msg "+who;const label=document.createElement("span");label.className="who";label.textContent=who==="user"?"YOU":"BLACK AI";const body=document.createElement("span");body.textContent=text;d.append(label,body);chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return body}
+async function loadModel(){if(engine)return;loadBtn.disabled=true;status("Loading AI engine…");
+try{engine=await CreateMLCEngine(MODEL,{initProgressCallback:p=>status(p.text||"Downloading/loading model…")});status("Local AI ready. Ask in Tamil or English.");sendBtn.disabled=false;loadBtn.textContent="AI ready"}
+catch(e){engine=null;status("Could not load: "+(e?.message||String(e))+". Check internet, storage and WebGPU, then retry.");loadBtn.disabled=false}}
+loadBtn.addEventListener("click",loadModel);
+async function send(){const q=promptBox.value.trim();if(!q||!engine||busy)return;promptBox.value="";add(q,"user");busy=true;sendBtn.disabled=true;const body=add("Thinking…","bot");
+try{history.push({role:"user",content:q});const lang=document.getElementById("lang").value;
+const sys="You are BLACK CHAT GPT, a helpful and careful personal assistant. Reply naturally in Tamil and English. If user writes Tamil, answer in Tamil; if asked for English explanation, explain in English too. Be accurate, admit uncertainty, do not invent facts, and keep answers age-appropriate. Language preference: "+lang+".";
+const result=await engine.chat.completions.create({messages:[{role:"system",content:sys},...history.slice(-12)],temperature:0.7,max_tokens:450});
+const reply=result.choices?.[0]?.message?.content||"I couldn't generate a reply.";body.textContent=reply;lastReply=reply;history.push({role:"assistant",content:reply})}
+catch(e){body.textContent="Error: "+(e?.message||String(e));history.pop()}
+finally{busy=false;sendBtn.disabled=!engine;chat.scrollTop=chat.scrollHeight}}
+sendBtn.addEventListener("click",send);promptBox.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+document.getElementById("clear").addEventListener("click",()=>{history=[];lastReply="";chat.innerHTML="";add("New chat started. வணக்கம்! Ask your question.","bot")});
+document.getElementById("speak").addEventListener("click",()=>{if(!lastReply){status("No reply to read yet.");return}if(!("speechSynthesis"in window)){status("Text-to-speech is unsupported here.");return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(lastReply);u.lang=document.getElementById("lang").value==="ta"?"ta-IN":"en-IN";speechSynthesis.speak(u)});
+document.getElementById("voice").addEventListener("click",()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status("Voice input is unsupported in this browser. Try Chrome.");return}const r=new SR();r.lang=document.getElementById("lang").value==="ta"?"ta-IN":"en-IN";r.onresult=e=>promptBox.value=e.results[0][0].transcript;r.onerror=()=>status("Voice input failed. Try again.");r.start()});
+</script></body></html>
